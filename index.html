@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TFG Platform — Cost & Pricing Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #151d2e;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --dim: #94a3b8;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    padding: 24px 20px 40px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+    padding: 28px 24px;
+    background: linear-gradient(135deg, #0a0e1a 0%, #111827 50%, #0d1220 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: -60px;
+    width: 240px; height: 240px;
+    background: radial-gradient(circle, rgba(0,212,255,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; right: -60px;
+    width: 240px; height: 240px;
+    background: radial-gradient(circle, rgba(124,58,237,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(20px, 4vw, 28px);
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+    position: relative;
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 6px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    position: relative;
+  }
+  .stack-badges {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 14px;
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .badge {
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+  }
+  .badge.purple { background: rgba(124,58,237,0.1); border-color: rgba(124,58,237,0.3); color: #a78bfa; }
+  .badge.green  { background: rgba(16,185,129,0.1);  border-color: rgba(16,185,129,0.3);  color: var(--accent3); }
+
+  /* ── LAYOUT ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-blue   { background: var(--accent);  box-shadow: 0 0 6px var(--accent); }
+  .dot-purple { background: #a78bfa;         box-shadow: 0 0 6px #a78bfa; }
+  .dot-green  { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); }
+  .dot-orange { background: var(--warn);    box-shadow: 0 0 6px var(--warn); }
+
+  /* ── TIER SELECTOR ── */
+  .tier-grid-top { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .tier-grid-bot { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tier-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s ease;
+    font-family: 'Syne', sans-serif;
+  }
+  .tier-btn:hover { border-color: var(--accent); background: rgba(0,212,255,0.04); }
+  .tier-btn.active {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.1);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .tier-btn .t-count { font-size: 22px; font-weight: 800; color: var(--accent); }
+  .tier-btn .t-label { font-size: 9px; color: var(--muted); margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+  .tier-btn .t-phase { font-size: 9px; color: var(--dim); margin-top: 4px; }
+
+  /* ── SLIDERS ── */
+  .slider-group { margin-bottom: 14px; }
+  .slider-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .slider-name { color: var(--dim); font-size: 11px; }
+  .slider-val  { color: var(--accent); font-size: 11px; font-weight: 500; }
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,212,255,0.6);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+  }
+
+  /* ── TOGGLE BUTTONS ── */
+  .toggle-group { display: flex; gap: 6px; margin-bottom: 6px; }
+  .toggle-btn {
+    flex: 1;
+    padding: 8px 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    text-align: center;
+    line-height: 1.5;
+    transition: all 0.2s;
+  }
+  .toggle-btn:hover { border-color: rgba(0,212,255,0.4); }
+  .toggle-btn.active { background: rgba(0,212,255,0.1); border-color: var(--accent); color: var(--accent); }
+  .toggle-sub { font-size: 9px; }
+  .sub-green  { color: var(--accent3); }
+  .sub-warn   { color: var(--warn); }
+  .sub-blue   { color: var(--accent); }
+
+  /* ── COST ROWS ── */
+  .cost-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(30,45,69,0.6);
+  }
+  .cost-row:last-of-type { border-bottom: none; }
+  .cost-name { color: var(--dim); font-size: 11px; }
+  .cost-sub  { color: var(--muted); font-size: 10px; margin-top: 2px; }
+  .cost-val  { font-size: 12px; font-weight: 500; }
+  .total-row {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .total-label { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+  .total-val   { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--accent); }
+
+  /* ── BIG NUMBERS ── */
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .big-num { font-family: 'Syne', sans-serif; font-size: 30px; font-weight: 800; line-height: 1; }
+  .big-num.blue   { color: var(--accent); }
+  .big-num.purple { color: #a78bfa; }
+  .big-label { color: var(--muted); font-size: 9px; margin-top: 5px; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ── PRICE TIERS ── */
+  .price-tier {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: border-color 0.2s;
+  }
+  .price-tier.recommended { border-color: var(--accent3); background: rgba(16,185,129,0.05); }
+  .pt-name   { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+  .pt-sub    { color: var(--muted); font-size: 10px; margin-top: 2px; }
+  .pt-price  { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); }
+  .pt-margin { font-size: 10px; color: var(--accent3); margin-top: 2px; text-align: right; }
+  .rec-tag {
+    display: inline-block;
+    background: var(--accent3);
+    color: #000;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+    text-transform: uppercase;
+  }
+
+  /* ── TOKEN BARS ── */
+  .tok-label-row { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .tok-bar-bg   { background: var(--border); height: 5px; border-radius: 3px; overflow: hidden; }
+  .tok-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+  .tok-num { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  /* ── SCALE TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th { padding: 8px 8px; text-align: right; color: var(--muted); font-weight: 700; font-family: 'Syne', sans-serif; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+  th:first-child { text-align: left; }
+  td { padding: 8px 8px; text-align: right; border-bottom: 1px solid rgba(30,45,69,0.4); white-space: nowrap; }
+  td:first-child { text-align: left; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.active-row { background: rgba(0,212,255,0.04); }
+
+  /* ── NOTE BOX ── */
+  .note {
+    background: rgba(245,158,11,0.07);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 10px;
+    color: #fcd34d;
+    line-height: 1.7;
+    margin-top: 16px;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center;
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .tier-grid-top { grid-template-columns: repeat(2, 1fr); }
+    .grid4 { grid-template-columns: repeat(2, 1fr); }
+    .toggle-group { flex-wrap: wrap; }
+  }
+  @media (max-width: 400px) {
+    .tier-grid-top, .tier-grid-bot { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>TFG Platform — Cost &amp; Pricing Calculator</h1>
+  <p>AI-Based Immersive Upskilling · Beta → Scale Analysis</p>
+  <div class="stack-badges">
+    <span class="badge">Unity</span>
+    <span class="badge purple">Convai</span>
+    <span class="badge">OpenAI / Grok</span>
+    <span class="badge green">AVH Server</span>
+    <span class="badge purple">VR + Web</span>
+  </div>
+</div>
+
+<!-- TIER SELECTOR -->
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-title"><span class="dot dot-blue"></span>Select Deployment Tier</div>
+  <div class="tier-grid-top" id="tierTopGrid">
+    <div class="tier-btn active" onclick="setTier(0)">
+      <div class="t-count">10</div><div class="t-label">Users</div><div class="t-phase">Beta Launch</div>
+    </div>
+    <div class="tier-btn" onclick="setTier(1)">
+      <div class="t-count">20</div><div class="t-label">Users</div><div class="t-phase">Beta Grow</div>
+    </div>
+    <div class="tier-btn" onclick="setTier(2)">
+      <div class="t-count" style="color:#a78bfa">50</div><div class="t-label">Users</div><div class="t-phase">Phase 1</div>
+    </div>
+    <div class="tier-btn" onclick="setTier(3)">
+      <div class="t-count" style="color:#10b981">125</div><div class="t-label">Users</div><div class="t-phase">Phase 2</div>
+    </div>
+  </div>
+  <div class="tier-grid-bot" id="tierBotGrid">
+    <div class="tier-btn" onclick="setTier(4)">
+      <div class="t-count" style="color:#f59e0b;font-size:20px;">250</div><div class="t-label">Users</div><div class="t-phase">Phase 3</div>
+    </div>
+    <div class="tier-btn" onclick="setTier(5)">
+      <div class="t-count" style="color:#ef4444;font-size:20px;">500</div><div class="t-label">Users</div><div class="t-phase">Scale</div>
+    </div>
+  </div>
+</div>
+
+<!-- PARAMS + MODEL -->
+<div class="grid2">
+  <div class="card">
+    <div class="card-title"><span class="dot dot-blue"></span>Session Parameters</div>
+    <div class="slider-group">
+      <div class="slider-row"><span class="slider-name">Sessions / user / month</span><span class="slider-val" id="sessVal">12</span></div>
+      <input type="range" min="4" max="30" value="12" id="sessSlider" oninput="update()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-row"><span class="slider-name">Avg session duration (min)</span><span class="slider-val" id="durVal">20</span></div>
+      <input type="range" min="5" max="60" value="20" id="durSlider" oninput="update()">
+    </div>
+    <div class="slider-group">
+      <div class="slider-row"><span class="slider-name">AI turns per session</span><span class="slider-val" id="turnsVal">15</span></div>
+      <input type="range" min="5" max="40" value="15" id="turnsSlider" oninput="update()">
+    </div>
+    <div class="slider-group" style="margin-bottom:0">
+      <div class="slider-row"><span class="slider-name">Avg tokens per turn (in+out)</span><span class="slider-val" id="tokensVal">600</span></div>
+      <input type="range" min="200" max="1500" step="50" value="600" id="tokensSlider" oninput="update()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-purple"></span>Model Selection</div>
+    <div style="font-size:10px;color:var(--muted);margin-bottom:6px;">LLM (OpenAI / Grok)</div>
+    <div class="toggle-group" id="llmToggle">
+      <div class="toggle-btn active" onclick="setLLM('gpt4o-mini')">GPT-4o mini<br><span class="toggle-sub sub-green">$0.15/1M in</span></div>
+      <div class="toggle-btn" onclick="setLLM('gpt4o')">GPT-4o<br><span class="toggle-sub sub-warn">$2.50/1M in</span></div>
+      <div class="toggle-btn" onclick="setLLM('gpt41')">GPT-4.1<br><span class="toggle-sub sub-blue">$2.00/1M in</span></div>
+    </div>
+    <div style="font-size:10px;color:var(--muted);margin:12px 0 6px;">Convai Plan</div>
+    <div class="toggle-group" id="convaiToggle">
+      <div class="toggle-btn active" onclick="setConvai('indie')">Indie Dev<br><span class="toggle-sub sub-green">$29/mo</span></div>
+      <div class="toggle-btn" onclick="setConvai('pro')">Professional<br><span class="toggle-sub sub-warn">$99/mo</span></div>
+      <div class="toggle-btn" onclick="setConvai('enterprise')">Enterprise<br><span class="toggle-sub sub-blue">Custom</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- COST BREAKDOWN + PER USER -->
+<div class="grid2">
+  <div class="card">
+    <div class="card-title"><span class="dot dot-blue"></span>Monthly Cost Breakdown</div>
+
+    <div class="cost-row">
+      <div><div class="cost-name">🖥️ AVH / Cloud Server</div><div class="cost-sub" id="serverSub">—</div></div>
+      <div style="text-align:right"><div class="cost-val" id="serverCost" style="color:var(--accent)">—</div><div class="cost-sub">/ month</div></div>
+    </div>
+    <div class="cost-row">
+      <div><div class="cost-name">🤖 Convai (Avatar + Voice)</div><div class="cost-sub" id="convaiSub">—</div></div>
+      <div style="text-align:right"><div class="cost-val" id="convaiCost" style="color:#a78bfa">—</div><div class="cost-sub">/ month</div></div>
+    </div>
+    <div class="cost-row">
+      <div><div class="cost-name">🧠 LLM API (OpenAI / Grok)</div><div class="cost-sub" id="llmSub">—</div></div>
+      <div style="text-align:right"><div class="cost-val" id="llmCost" style="color:var(--warn)">—</div><div class="cost-sub">/ month</div></div>
+    </div>
+    <div class="cost-row">
+      <div><div class="cost-name">🔧 Unity Industry License</div><div class="cost-sub">3 dev seats, amortized</div></div>
+      <div style="text-align:right"><div class="cost-val" id="unityCost" style="color:var(--accent3)">—</div><div class="cost-sub">/ month</div></div>
+    </div>
+    <div class="cost-row">
+      <div><div class="cost-name">📦 CDN + Storage (S3/Bunny)</div><div class="cost-sub">VR assets, WebGL builds</div></div>
+      <div style="text-align:right"><div class="cost-val" id="cdnCost" style="color:var(--dim)">—</div><div class="cost-sub">/ month</div></div>
+    </div>
+    <div class="cost-row">
+      <div><div class="cost-name">🛡️ SSL + Domain + DevOps</div><div class="cost-sub">Monitoring, CI/CD, misc</div></div>
+      <div style="text-align:right"><div class="cost-val" id="miscCost" style="color:var(--dim)">—</div><div class="cost-sub">/ month</div></div>
+    </div>
+
+    <div class="total-row">
+      <div class="total-label">TOTAL / MONTH</div>
+      <div class="total-val" id="totalCost">—</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot dot-green"></span>Per-User Economics</div>
+    <div class="grid2" style="margin-bottom:14px;">
+      <div class="stat-box">
+        <div class="big-num blue" id="costPerUser">—</div>
+        <div class="big-label">Cost / User / Mo</div>
+      </div>
+      <div class="stat-box">
+        <div class="big-num purple" id="tokensPerUser">—</div>
+        <div class="big-label">Tokens / User / Mo</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card-title" style="margin-top:2px;"><span class="dot dot-orange"></span>Suggested Pricing (INR)</div>
+
+    <div class="price-tier">
+      <div><div class="pt-name">🌱 Starter</div><div class="pt-sub">Cost recovery + 40% margin</div></div>
+      <div style="text-align:right"><div class="pt-price" id="price1">—</div><div class="pt-margin" id="margin1"></div></div>
+    </div>
+    <div class="price-tier recommended">
+      <div><div class="pt-name">⚡ Professional <span class="rec-tag">Recommended</span></div><div class="pt-sub">Sustainable + 70% margin</div></div>
+      <div style="text-align:right"><div class="pt-price" id="price2">—</div><div class="pt-margin" id="margin2"></div></div>
+    </div>
+    <div class="price-tier">
+      <div><div class="pt-name">🚀 Enterprise</div><div class="pt-sub">Premium tier + 150% margin</div></div>
+      <div style="text-align:right"><div class="pt-price" id="price3">—</div><div class="pt-margin" id="margin3"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOKEN ANALYSIS -->
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-title"><span class="dot dot-purple"></span>Token Consumption Analysis — Monthly Total</div>
+  <div class="grid3" style="margin-bottom:14px;">
+    <div>
+      <div style="color:var(--muted);font-size:10px;margin-bottom:4px;">INPUT TOKENS</div>
+      <div class="tok-num" style="color:var(--accent)" id="inputTok">—</div>
+      <div class="tok-bar-bg"><div class="tok-bar-fill" id="inputBar" style="width:0%;background:var(--accent)"></div></div>
+    </div>
+    <div>
+      <div style="color:var(--muted);font-size:10px;margin-bottom:4px;">OUTPUT TOKENS</div>
+      <div class="tok-num" style="color:#a78bfa" id="outputTok">—</div>
+      <div class="tok-bar-bg"><div class="tok-bar-fill" id="outputBar" style="width:0%;background:#a78bfa"></div></div>
+    </div>
+    <div>
+      <div style="color:var(--muted);font-size:10px;margin-bottom:4px;">TOTAL TOKENS</div>
+      <div class="tok-num" style="color:var(--accent3)" id="totalTok">—</div>
+      <div class="tok-bar-bg"><div class="tok-bar-fill" id="totalBar" style="width:100%;background:var(--accent3)"></div></div>
+    </div>
+  </div>
+  <div class="divider" style="margin:0 0 12px;"></div>
+  <div class="grid4">
+    <div style="text-align:center">
+      <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Per Session</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;" id="tokPerSession">—</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Per User/Month</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;" id="tokPerUserMonth">—</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Convai Interactions</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;" id="convaiInteractions">—</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Plan Utilization</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;" id="planUtil">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- SCALE TABLE -->
+<div class="card">
+  <div class="card-title"><span class="dot dot-orange"></span>Scale Comparison — All Tiers</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:left;">Phase</th>
+          <th>Users</th>
+          <th>Total/Mo</th>
+          <th>Cost/User</th>
+          <th>Tokens/User</th>
+          <th>Rec. Price (INR)</th>
+          <th>Server</th>
+        </tr>
+      </thead>
+      <tbody id="scaleTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- NOTE -->
+<div class="note">
+  ⚠️ <strong>Assumptions &amp; Notes:</strong> Server specs auto-scale with user tier. Convai plan upgrades recommended at 50+ concurrent users. LLM costs use currently selected model. Unity Industry license ~$150/mo amortized across dev seats. 1 USD ≈ ₹83.5. Token ratio assumed 60% input / 40% output. Convai interactions = sessions × turns per session. For 125+ users, Enterprise Convai plan negotiation is strongly advised. AVH server costs modelled on AWS-equivalent pricing. These are estimates; actual costs vary with session patterns and negotiated enterprise contracts.
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  TFG Platform · AI-Based Immersive Upskilling · Built with Unity + Convai + OpenAI · VR &amp; Web
+  <br><br>
+  <span style="color:#1e2d45;">———</span>
+  <br>
+  Calculator v1.0 · Metaverse911 × XS Worldwide
+</div>
+
+<!-- SCRIPT -->
+<script>
+  const USD_INR = 83.5;
+
+  const tiers = [10, 20, 50, 125, 250, 500];
+  let currentTier = 0;
+
+  const llmPricing = {
+    'gpt4o-mini': { inPer1M: 0.15,  outPer1M: 0.60,  label: 'GPT-4o mini' },
+    'gpt4o':      { inPer1M: 2.50,  outPer1M: 10.00, label: 'GPT-4o' },
+    'gpt41':      { inPer1M: 2.00,  outPer1M: 8.00,  label: 'GPT-4.1' },
+  };
+
+  const convaiPricing = {
+    'indie':      { cost: 29,  interactions: 3000,  label: 'Indie Dev — 3,000 interactions' },
+    'pro':        { cost: 99,  interactions: 10000, label: 'Professional — 10,000 interactions' },
+    'enterprise': { cost: 499, interactions: 999999, label: 'Enterprise — Unlimited' },
+  };
+
+  const serverTiers = [
+    { users: 10,  spec: 't3.small (2vCPU, 2GB)',     cost: 18 },
+    { users: 20,  spec: 't3.medium (2vCPU, 4GB)',    cost: 35 },
+    { users: 50,  spec: 't3.large (2vCPU, 8GB)',     cost: 60 },
+    { users: 125, spec: 'm5.xlarge (4vCPU, 16GB)',   cost: 140 },
+    { users: 250, spec: 'm5.2xlarge (8vCPU, 32GB)', cost: 275 },
+    { users: 500, spec: 'c5.4xlarge (16vCPU, 32GB)', cost: 480 },
+  ];
+
+  let selectedLLM    = 'gpt4o-mini';
+  let selectedConvai = 'indie';
+
+  function setTier(idx) {
+    currentTier = idx;
+    document.querySelectorAll('.tier-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+    update();
+  }
+
+  function setLLM(model) {
+    selectedLLM = model;
+    const keys = ['gpt4o-mini', 'gpt4o', 'gpt41'];
+    document.querySelectorAll('#llmToggle .toggle-btn').forEach((b, i) => b.classList.toggle('active', keys[i] === model));
+    update();
+  }
+
+  function setConvai(plan) {
+    selectedConvai = plan;
+    const keys = ['indie', 'pro', 'enterprise'];
+    document.querySelectorAll('#convaiToggle .toggle-btn').forEach((b, i) => b.classList.toggle('active', keys[i] === plan));
+    update();
+  }
+
+  function fmtNum(n) {
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000)    return (n / 1000).toFixed(1) + 'K';
+    return n.toFixed(0);
+  }
+
+  function calcCosts(users) {
+    const sess       = parseInt(document.getElementById('sessSlider').value);
+    const turns      = parseInt(document.getElementById('turnsSlider').value);
+    const tokPerTurn = parseInt(document.getElementById('tokensSlider').value);
+
+    // Tokens
+    const tokPerSession    = turns * tokPerTurn;
+    const tokPerUserMonth  = tokPerSession * sess;
+    const totalTokMonth    = tokPerUserMonth * users;
+    const inputTok         = Math.round(totalTokMonth * 0.6);
+    const outputTok        = Math.round(totalTokMonth * 0.4);
+
+    // LLM cost
+    const llm     = llmPricing[selectedLLM];
+    const llmCost = (inputTok / 1000000) * llm.inPer1M + (outputTok / 1000000) * llm.outPer1M;
+
+    // Convai
+    const convai             = convaiPricing[selectedConvai];
+    const convaiInteractions = users * sess * turns;
+    let convaiCost = convai.cost;
+    let convaiPlans = 1;
+    if (selectedConvai !== 'enterprise' && convaiInteractions > convai.interactions) {
+      convaiPlans = Math.ceil(convaiInteractions / convai.interactions);
+      convaiCost  = convai.cost * convaiPlans;
+    }
+    const planUtil = Math.min(100, Math.round((convaiInteractions / (convai.interactions * convaiPlans)) * 100));
+
+    // Server
+    const srv        = serverTiers.find(s => s.users >= users) || serverTiers[serverTiers.length - 1];
+    const serverCost = srv.cost;
+
+    // Fixed costs
+    const unityCost = 150;
+    const cdnCost   = Math.max(10, Math.round(users * 0.5));
+    const miscCost  = 25;
+
+    const total   = serverCost + convaiCost + llmCost + unityCost + cdnCost + miscCost;
+    const perUser = total / users;
+
+    return {
+      serverCost, serverSpec: srv.spec,
+      convaiCost, convaiLabel: convai.label + (convaiPlans > 1 ? ` ×${convaiPlans}` : ''),
+      llmCost,    llmLabel: `${llm.label} — ${fmtNum(totalTokMonth)} tokens`,
+      unityCost, cdnCost, miscCost,
+      total, perUser,
+      inputTok, outputTok, totalTok: totalTokMonth,
+      tokPerSession, tokPerUserMonth,
+      convaiInteractions, planUtil,
+    };
+  }
+
+  function fi(n)  { return '$' + Math.round(n); }
+  function f2(n)  { return '$' + n.toFixed(2); }
+
+  function update() {
+    const users = tiers[currentTier];
+    const c     = calcCosts(users);
+
+    // Slider display values
+    document.getElementById('sessVal').textContent   = document.getElementById('sessSlider').value;
+    document.getElementById('durVal').textContent    = document.getElementById('durSlider').value;
+    document.getElementById('turnsVal').textContent  = document.getElementById('turnsSlider').value;
+    document.getElementById('tokensVal').textContent = document.getElementById('tokensSlider').value;
+
+    // Cost breakdown
+    document.getElementById('serverCost').textContent = fi(c.serverCost);
+    document.getElementById('serverSub').textContent  = c.serverSpec;
+    document.getElementById('convaiCost').textContent = fi(c.convaiCost);
+    document.getElementById('convaiSub').textContent  = c.convaiLabel;
+    document.getElementById('llmCost').textContent    = f2(c.llmCost);
+    document.getElementById('llmSub').textContent     = c.llmLabel;
+    document.getElementById('unityCost').textContent  = fi(c.unityCost);
+    document.getElementById('cdnCost').textContent    = fi(c.cdnCost);
+    document.getElementById('miscCost').textContent   = fi(c.miscCost);
+    document.getElementById('totalCost').textContent  = fi(c.total);
+
+    // Per-user stats
+    document.getElementById('costPerUser').textContent   = f2(c.perUser);
+    document.getElementById('tokensPerUser').textContent = fmtNum(c.tokPerUserMonth);
+
+    // Pricing tiers (INR)
+    const perUserINR = c.perUser * USD_INR;
+    const price1 = Math.ceil((perUserINR * 1.40) / 50)  * 50;
+    const price2 = Math.ceil((perUserINR * 1.70) / 100) * 100;
+    const price3 = Math.ceil((perUserINR * 2.50) / 200) * 200;
+
+    document.getElementById('price1').textContent  = '₹' + price1.toLocaleString('en-IN');
+    document.getElementById('price2').textContent  = '₹' + price2.toLocaleString('en-IN');
+    document.getElementById('price3').textContent  = '₹' + price3.toLocaleString('en-IN');
+    document.getElementById('margin1').textContent = `~40% margin · $${(price1 / USD_INR).toFixed(1)}/user`;
+    document.getElementById('margin2').textContent = `~70% margin · $${(price2 / USD_INR).toFixed(1)}/user`;
+    document.getElementById('margin3').textContent = `~150% margin · $${(price3 / USD_INR).toFixed(1)}/user`;
+
+    // Token analysis
+    document.getElementById('inputTok').textContent  = fmtNum(c.inputTok);
+    document.getElementById('outputTok').textContent = fmtNum(c.outputTok);
+    document.getElementById('totalTok').textContent  = fmtNum(c.totalTok);
+
+    const maxTok = Math.max(c.totalTok, 1000000);
+    document.getElementById('inputBar').style.width  = Math.min(100, (c.inputTok  / maxTok) * 100) + '%';
+    document.getElementById('outputBar').style.width = Math.min(100, (c.outputTok / maxTok) * 100) + '%';
+    document.getElementById('totalBar').style.width  = '100%';
+
+    document.getElementById('tokPerSession').textContent    = fmtNum(c.tokPerSession);
+    document.getElementById('tokPerUserMonth').textContent  = fmtNum(c.tokPerUserMonth);
+    document.getElementById('convaiInteractions').textContent = fmtNum(c.convaiInteractions);
+
+    const utilEl = document.getElementById('planUtil');
+    utilEl.textContent = c.planUtil + '%';
+    utilEl.style.color = c.planUtil > 90 ? 'var(--danger)' : c.planUtil > 70 ? 'var(--warn)' : 'var(--accent3)';
+
+    // Scale table
+    const phases = ['Beta Launch', 'Beta Grow', 'Phase 1', 'Phase 2', 'Phase 3', 'Scale'];
+    const tbody  = document.getElementById('scaleTable');
+    tbody.innerHTML = '';
+    tiers.forEach((u, i) => {
+      const row = calcCosts(u);
+      const srv = serverTiers.find(s => s.users >= u) || serverTiers[serverTiers.length - 1];
+      const recINR = Math.ceil((row.perUser * USD_INR * 1.70) / 100) * 100;
+      const isActive = i === currentTier;
+      tbody.innerHTML += `
+        <tr class="${isActive ? 'active-row' : ''}">
+          <td style="color:${isActive ? 'var(--accent)' : 'var(--dim)'}; font-weight:${isActive ? '700' : '400'}">${phases[i]}</td>
+          <td style="color:var(--text); font-weight:${isActive ? '700' : '400'}">${u}</td>
+          <td style="color:var(--accent)">${fi(row.total)}</td>
+          <td style="color:var(--warn)">${f2(row.perUser)}</td>
+          <td style="color:#a78bfa">${fmtNum(row.tokPerUserMonth)}</td>
+          <td style="color:var(--accent3)">₹${recINR.toLocaleString('en-IN')}</td>
+          <td style="color:var(--muted);font-size:10px">${srv.spec.split(' (')[0]}</td>
+        </tr>
+      `;
+    });
+  }
+
+  // Init
+  update();
+</script>
+</body>
+</html>
